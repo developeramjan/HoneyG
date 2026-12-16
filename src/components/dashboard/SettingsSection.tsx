@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { BusinessSettings, CourierConfig } from '../../types/erp';
+import { rotateMasterPasscode } from '../../utils/masterVault';
 
 interface SettingsSectionProps {
   settings: BusinessSettings;
@@ -35,6 +36,16 @@ export function SettingsSection({
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
+  // Master password rotation state
+  const [currentMaster, setCurrentMaster] = useState('');
+  const [nextMaster, setNextMaster] = useState('');
+  const [confirmMaster, setConfirmMaster] = useState('');
+  const [masterUpdating, setMasterUpdating] = useState(false);
+  const [masterStatus, setMasterStatus] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
   useEffect(() => {
     setBusinessName(settings.businessName);
     setTagline(settings.tagline);
@@ -67,8 +78,52 @@ export function SettingsSection({
       });
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
+    } catch {
+      // Cancelled or failed (handled via DashboardApp toast / modal)
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleMasterRotate = async (e: FormEvent) => {
+    e.preventDefault();
+    setMasterStatus(null);
+
+    if (!currentMaster.trim() || !nextMaster.trim()) {
+      setMasterStatus({
+        kind: 'error',
+        text: 'বর্তমান এবং নতুন মাস্টার পাসওয়ার্ড লিখুন।',
+      });
+      return;
+    }
+
+    if (nextMaster.trim() !== confirmMaster.trim()) {
+      setMasterStatus({
+        kind: 'error',
+        text: 'নতুন মাস্টার পাসওয়ার্ড দুটি মিলছে না।',
+      });
+      return;
+    }
+
+    setMasterUpdating(true);
+    try {
+      const result = await rotateMasterPasscode(currentMaster, nextMaster);
+      setCurrentMaster('');
+      setNextMaster('');
+      setConfirmMaster('');
+      if (result.ok) {
+        setMasterStatus({
+          kind: 'success',
+          text: 'নতুন মাস্টার পাসওয়ার্ড এনক্রিপ্টেড অবস্থায় আপডেট হয়েছে।',
+        });
+      } else {
+        setMasterStatus({
+          kind: 'error',
+          text: result.error ?? 'আপডেট ব্যর্থ হয়েছে।',
+        });
+      }
+    } finally {
+      setMasterUpdating(false);
     }
   };
 
@@ -323,6 +378,97 @@ export function SettingsSection({
           {seeding ? 'Seeding Database...' : 'Load Sample Business Data'}
         </button>
       </div>
+
+      {/* Master Password Rotation Card */}
+      <form
+        onSubmit={handleMasterRotate}
+        className="rounded-2xl bg-surface-container-lowest border border-outline-variant/50 p-6 space-y-4"
+      >
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-xl">encrypted</span>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-on-surface">
+              মাস্টার পাসওয়ার্ড সিকিউরিটি (Edit Protection)
+            </h3>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              ERP-তে যেকোনো তথ্য তৈরি, পরিবর্তন বা ডিলিট করার সময় প্রতিবার মাস্টার পাসওয়ার্ড চাওয়া হয়।
+              এখান থেকে চাইলে আপনার মাস্টার পাসওয়ার্ড পরিবর্তন করতে পারবেন (সল্টেড PBKDF2-SHA256 এনক্রিপ্টেড)।
+            </p>
+          </div>
+        </div>
+
+        {masterStatus && (
+          <div
+            className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+              masterStatus.kind === 'success'
+                ? 'bg-secondary-fixed text-on-secondary-fixed'
+                : 'bg-error-container text-on-error-container'
+            }`}
+          >
+            <span className="material-symbols-outlined text-base">
+              {masterStatus.kind === 'success' ? 'check_circle' : 'error'}
+            </span>
+            <span>{masterStatus.text}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-on-surface mb-1">
+              বর্তমান মাস্টার পাসওয়ার্ড
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              value={currentMaster}
+              onChange={(e) => setCurrentMaster(e.target.value)}
+              placeholder="••••••"
+              className="w-full px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/60 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-on-surface mb-1">
+              নতুন মাস্টার পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              value={nextMaster}
+              onChange={(e) => setNextMaster(e.target.value)}
+              placeholder="নতুন পাসওয়ার্ড"
+              className="w-full px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/60 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-on-surface mb-1">
+              নতুন পাসওয়ার্ড নিশ্চিত করুন
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              value={confirmMaster}
+              onChange={(e) => setConfirmMaster(e.target.value)}
+              placeholder="পুনরায় লিখুন"
+              className="w-full px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/60 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={masterUpdating}
+            className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-container disabled:opacity-60 cursor-pointer"
+          >
+            {masterUpdating ? 'আপডেট হচ্ছে...' : 'মাস্টার পাসওয়ার্ড আপডেট করুন'}
+          </button>
+        </div>
+      </form>
 
       {/* WordPress Theme Export (.zip) */}
       <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/50 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

@@ -48,6 +48,7 @@ import { FinanceSection } from './FinanceSection';
 import { ReportsSection } from './ReportsSection';
 import { SettingsSection } from './SettingsSection';
 import { ConfirmDialog } from './ConfirmDialog';
+import { MasterPasswordModal } from './MasterPasswordModal';
 import {
   CourierModal,
   InvoicePrintModal,
@@ -169,6 +170,18 @@ export function DashboardApp({
   const [confirmDelete, setConfirmDelete] = useState<ConfirmDeleteState>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
+  // Master password confirmation gate (prompted on every single ERP change)
+  const [masterPrompt, setMasterPrompt] = useState<{
+    actionLabel: string;
+    resolve: (approved: boolean) => void;
+  } | null>(null);
+
+  const requireMasterApproval = useCallback((actionLabel: string) => {
+    return new Promise<boolean>((resolve) => {
+      setMasterPrompt({ actionLabel, resolve });
+    });
+  }, []);
+
   // Toast feedback
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -265,11 +278,19 @@ export function DashboardApp({
     setPaymentModalOpen(true);
   };
 
-  // CRUD Handlers
+  // CRUD Handlers (every mutation requires fresh Master Password verification)
   const handleSubmitOrder = async (
     data: CreateOrderInput,
     existing?: Order | null
   ) => {
+    const approved = await requireMasterApproval(
+      existing
+        ? `অর্ডার ${data.invoiceNumber} আপডেট করুন`
+        : `নতুন অর্ডার ${data.invoiceNumber} তৈরি করুন`
+    );
+    if (!approved) {
+      throw new Error('মাস্টার পাসওয়ার্ড যাচাই বাতিল করা হয়েছে।');
+    }
     try {
       if (existing) {
         await updateOrder(
@@ -304,6 +325,12 @@ export function DashboardApp({
     newStatus: OrderStatus,
     note: string
   ) => {
+    const approved = await requireMasterApproval(
+      `${order.invoiceNumber} স্ট্যাটাস পরিবর্তন (${newStatus})`
+    );
+    if (!approved) {
+      throw new Error('মাস্টার পাসওয়ার্ড যাচাই বাতিল করা হয়েছে।');
+    }
     try {
       await updateOrderStatus(
         order,
@@ -327,6 +354,12 @@ export function DashboardApp({
     order: Order,
     input: RecordPaymentInput
   ) => {
+    const approved = await requireMasterApproval(
+      `${order.invoiceNumber} পেমেন্ট রেকর্ড (${input.paymentType})`
+    );
+    if (!approved) {
+      throw new Error('মাস্টার পাসওয়ার্ড যাচাই বাতিল করা হয়েছে।');
+    }
     try {
       const existingOrderPayments = payments.filter(
         (p) => p.orderId === order.id
@@ -358,6 +391,12 @@ export function DashboardApp({
       syncOrderStatus: boolean;
     }
   ) => {
+    const approved = await requireMasterApproval(
+      `${order.invoiceNumber} কুরিয়ার তথ্য আপডেট`
+    );
+    if (!approved) {
+      throw new Error('মাস্টার পাসওয়ার্ড যাচাই বাতিল করা হয়েছে।');
+    }
     try {
       await updateOrderCourier(order, payload, changedBy);
       notify(
@@ -377,6 +416,14 @@ export function DashboardApp({
     input: ProductInput,
     existing?: Product
   ) => {
+    const approved = await requireMasterApproval(
+      existing
+        ? `পণ্য "${input.name}" আপডেট করুন`
+        : `নতুন পণ্য "${input.name}" যোগ করুন`
+    );
+    if (!approved) {
+      throw new Error('মাস্টার পাসওয়ার্ড যাচাই বাতিল করা হয়েছে।');
+    }
     try {
       await saveProduct(user.uid, input, existing);
       notify(
@@ -396,6 +443,14 @@ export function DashboardApp({
     input: CustomerInput,
     existing?: Customer
   ) => {
+    const approved = await requireMasterApproval(
+      existing
+        ? `গ্রাহক "${input.name}" তথ্য আপডেট করুন`
+        : `নতুন গ্রাহক "${input.name}" যোগ করুন`
+    );
+    if (!approved) {
+      throw new Error('মাস্টার পাসওয়ার্ড যাচাই বাতিল করা হয়েছে।');
+    }
     try {
       await saveCustomer(user.uid, input, existing);
       notify(
@@ -415,6 +470,14 @@ export function DashboardApp({
     input: ExpenseInput,
     existing?: ExpenseRecord
   ) => {
+    const approved = await requireMasterApproval(
+      existing
+        ? `খরচ "${input.title}" আপডেট করুন`
+        : `নতুন খরচ "${input.title}" যোগ করুন`
+    );
+    if (!approved) {
+      throw new Error('মাস্টার পাসওয়ার্ড যাচাই বাতিল করা হয়েছে।');
+    }
     try {
       await saveExpense(user.uid, input, existing);
       notify(
@@ -433,6 +496,10 @@ export function DashboardApp({
   const handleSaveSettings = async (
     next: Omit<BusinessSettings, 'id' | 'ownerUid' | 'updatedAt'>
   ) => {
+    const approved = await requireMasterApproval('বিজনেস সেটিংস পরিবর্তন করুন');
+    if (!approved) {
+      throw new Error('মাস্টার পাসওয়ার্ড যাচাই বাতিল করা হয়েছে।');
+    }
     try {
       await saveBusinessSettings(user.uid, next);
       notify('success', 'Business settings saved.');
@@ -447,6 +514,8 @@ export function DashboardApp({
 
   const handleSeedSampleData = async () => {
     if (seeding) return;
+    const approved = await requireMasterApproval('ডেটাবেসে স্যাম্পল ডেটা লোড করুন');
+    if (!approved) return;
     setSeeding(true);
     try {
       await seedInitialBusinessData(user.uid, changedBy);
@@ -466,6 +535,10 @@ export function DashboardApp({
 
   const handleExecuteDelete = async () => {
     if (!confirmDelete) return;
+    const approved = await requireMasterApproval(
+      `ডিলিট নিশ্চিত করুন: ${confirmDelete.title}`
+    );
+    if (!approved) return;
     setDeleteBusy(true);
     try {
       if (confirmDelete.type === 'order') {
@@ -830,6 +903,21 @@ export function DashboardApp({
         busy={deleteBusy}
         onConfirm={handleExecuteDelete}
         onCancel={() => !deleteBusy && setConfirmDelete(null)}
+      />
+
+      <MasterPasswordModal
+        open={Boolean(masterPrompt)}
+        actionLabel={masterPrompt?.actionLabel ?? ''}
+        onApprove={() => {
+          const resolve = masterPrompt?.resolve;
+          setMasterPrompt(null);
+          resolve?.(true);
+        }}
+        onCancel={() => {
+          const resolve = masterPrompt?.resolve;
+          setMasterPrompt(null);
+          resolve?.(false);
+        }}
       />
 
       {/* Toast Notification */}
