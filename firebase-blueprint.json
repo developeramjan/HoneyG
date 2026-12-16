@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized dashboard administrator record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "manager"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product inventory item with purchase cost, selling price, and stock tracking",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "purchaseCost": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "availableStock": { "type": "number" },
+        "stockSold": { "type": "number" },
+        "category": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Active", "Out of Stock", "Draft", "Discontinued"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "name",
+        "sku",
+        "imageUrl",
+        "purchaseCost",
+        "sellingPrice",
+        "availableStock",
+        "stockSold",
+        "category",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer profile containing contact details",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "phone", "address", "notes", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Complete ecommerce order with items, pricing, payment totals, workflow status, and courier details",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "orderDate": { "type": "string", "minLength": 8, "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "customerPhone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "customerAddress": { "type": "string", "maxLength": 400 },
+        "items": { "type": "array", "description": "Bounded list of up to 20 line items" },
+        "productSummary": { "type": "string", "maxLength": 300 },
+        "totalQuantity": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "productCostTotal": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "dueAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Partially Paid", "Paid", "Refunded"] },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "bKash", "Nagad", "Rocket", "Bank Transfer", "Card", "Other"] },
+        "orderStatus": {
+          "type": "string",
+          "enum": [
+            "New Order",
+            "Order Confirmed",
+            "Processing",
+            "Ready for Courier",
+            "Courier Dispatched",
+            "In Transit",
+            "Delivered",
+            "Cancelled",
+            "Returned"
+          ]
+        },
+        "courierName": { "type": "string", "maxLength": 80 },
+        "trackingId": { "type": "string", "maxLength": 120 },
+        "courierCharge": { "type": "number" },
+        "courierStatus": {
+          "type": "string",
+          "enum": ["Pending Dispatch", "Dispatched", "In Transit", "Delivered", "Delivery Failed", "Returned"]
+        },
+        "dispatchDate": { "type": "string", "maxLength": 40 },
+        "deliveryDate": { "type": "string", "maxLength": 40 },
+        "deliveryNotes": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "stockDeducted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "invoiceNumber",
+        "orderDate",
+        "customerId",
+        "customerName",
+        "customerPhone",
+        "customerAddress",
+        "items",
+        "productSummary",
+        "totalQuantity",
+        "subtotal",
+        "discount",
+        "deliveryCharge",
+        "totalAmount",
+        "productCostTotal",
+        "paidAmount",
+        "dueAmount",
+        "paymentStatus",
+        "paymentMethod",
+        "orderStatus",
+        "courierName",
+        "trackingId",
+        "courierCharge",
+        "courierStatus",
+        "dispatchDate",
+        "deliveryDate",
+        "deliveryNotes",
+        "notes",
+        "stockDeducted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderStatusHistory": {
+      "title": "OrderStatusHistory",
+      "description": "Immutable timeline entry recording an order status transition",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "New Order",
+            "Order Confirmed",
+            "Processing",
+            "Ready for Courier",
+            "Courier Dispatched",
+            "In Transit",
+            "Delivered",
+            "Cancelled",
+            "Returned"
+          ]
+        },
+        "note": { "type": "string", "maxLength": 400 },
+        "changedBy": { "type": "string", "maxLength": 140 },
+        "changedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "orderId", "status", "note", "changedBy", "changedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Payment or refund transaction linked to an order",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "bKash", "Nagad", "Rocket", "Bank Transfer", "Card", "Other"] },
+        "paymentType": { "type": "string", "enum": ["Advance", "Partial", "Full", "Refund"] },
+        "paymentDate": { "type": "string", "maxLength": 40 },
+        "transactionId": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "orderId",
+        "invoiceNumber",
+        "customerId",
+        "customerName",
+        "amount",
+        "paymentMethod",
+        "paymentType",
+        "paymentDate",
+        "transactionId",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Business expense transaction record",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Product Purchase Cost",
+            "Courier Expense",
+            "Packaging Expense",
+            "Advertising Expense",
+            "Office Expense",
+            "Other Expenses"
+          ]
+        },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "bKash", "Nagad", "Rocket", "Bank Transfer", "Card", "Other"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "receiptUrl": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "title",
+        "category",
+        "amount",
+        "date",
+        "paymentMethod",
+        "notes",
+        "receiptUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Storefront and dashboard operational settings per business owner",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 300 },
+        "invoicePrefix": { "type": "string", "maxLength": 16 },
+        "defaultDeliveryInside": { "type": "number" },
+        "defaultDeliveryOutside": { "type": "number" },
+        "deductStockOnStatus": { "type": "string", "enum": ["Order Confirmed", "Processing"] },
+        "couriers": { "type": "array", "description": "Bounded list of up to 20 configured courier services" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "businessName",
+        "tagline",
+        "phone",
+        "email",
+        "address",
+        "invoicePrefix",
+        "defaultDeliveryInside",
+        "defaultDeliveryOutside",
+        "deductStockOnStatus",
+        "couriers",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin records"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Product inventory items"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer PII directory scoped by ownerUid"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with items, courier tracking, and payment summary"
+    },
+    "/orders/{orderId}/statusHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/OrderStatusHistory" },
+      "description": "Immutable order status transition timeline"
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Individual payment and refund ledger entries"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Business expense records"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "Business configuration and inventory rules"
+    }
+  }
+}

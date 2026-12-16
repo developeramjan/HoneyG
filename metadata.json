@@ -1,0 +1,8 @@
+{
+  "name": "মধু কানন — সুন্দরবনের খাঁটি প্রাকৃতিক মধু",
+  "description": "সুন্দরবনের শতভাগ খাঁটি ও প্রাকৃতিক বুনো মধু — সরাসরি মৌয়ালদের থেকে সংগৃহীত, BSTI ল্যাব পরীক্ষিত এবং সারাদেশে ক্যাশ অন ডেলিভারি।",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
