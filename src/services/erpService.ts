@@ -33,7 +33,6 @@ import {
 } from '../types/erp';
 
 export const STOREFRONT_OWNER_UID = 'storefront_public';
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'itramjanislam@gmail.com';
 
 function generateId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);

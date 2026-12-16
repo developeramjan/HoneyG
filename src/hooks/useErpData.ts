@@ -12,10 +12,7 @@ import {
   Product,
 } from '../types/erp';
 
-import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
-  STOREFRONT_OWNER_UID,
-} from '../services/erpService';
+import { STOREFRONT_OWNER_UID } from '../services/erpService';
 
 export interface ErpDataState {
   products: Product[];
@@ -28,7 +25,10 @@ export interface ErpDataState {
   error: string | null;
 }
 
-export function useErpData(user: User | null): ErpDataState {
+export function useErpData(
+  user: User | null,
+  isSuperAdmin = false
+): ErpDataState {
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -61,8 +61,7 @@ export function useErpData(user: User | null): ErpDataState {
     }
 
     const uid = user.uid;
-    const includePublicStorefront =
-      user.emailVerified && user.email === BOOTSTRAPPED_ADMIN_EMAIL;
+    const includePublicStorefront = user.emailVerified && isSuperAdmin;
     const ownerFilterValues = includePublicStorefront
       ? [uid, STOREFRONT_OWNER_UID]
       : [uid];
@@ -189,7 +188,7 @@ export function useErpData(user: User | null): ErpDataState {
       unsubExpenses();
       unsubSettings();
     };
-  }, [user]);
+  }, [user, isSuperAdmin]);
 
   const loading = Object.values(loadingMap).some(Boolean);
 

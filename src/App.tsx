@@ -1,8 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query } from 'firebase/firestore';
 import { auth, db } from './lib/firebase';
-import { BOOTSTRAPPED_ADMIN_EMAIL } from './services/erpService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthGate } from './components/AuthGate';
 import { StorefrontView } from './components/StorefrontView';
@@ -26,6 +25,9 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [adminCheckLoading, setAdminCheckLoading] = useState(false);
   const [isAuthorizedAdmin, setIsAuthorizedAdmin] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [verificationCheckTick, setVerificationCheckTick] = useState(0);
   const [viewMode, setViewMode] = useState<'storefront' | 'admin'>(() =>
     isAdminRoute() ? 'admin' : 'storefront'
   );
@@ -44,24 +46,49 @@ export default function App() {
     async function verifyAdmin() {
       if (!user) {
         setIsAuthorizedAdmin(false);
+        setIsSuperAdmin(false);
+        setNeedsVerification(false);
         setAdminCheckLoading(false);
         return;
       }
 
-      if (user.emailVerified && user.email === BOOTSTRAPPED_ADMIN_EMAIL) {
-        setIsAuthorizedAdmin(true);
+      if (!user.emailVerified) {
+        setIsAuthorizedAdmin(false);
+        setIsSuperAdmin(false);
+        setNeedsVerification(true);
         setAdminCheckLoading(false);
         return;
       }
 
+      setNeedsVerification(false);
       setAdminCheckLoading(true);
+
       try {
+        // Server-side role verification via Firestore Security Rules (zero credentials in client code)
+        let superAdmin = false;
+        try {
+          await getDocs(query(collection(db, 'admins'), limit(1)));
+          superAdmin = true;
+        } catch {
+          superAdmin = false;
+        }
+
+        if (superAdmin) {
+          if (!cancelled) {
+            setIsSuperAdmin(true);
+            setIsAuthorizedAdmin(true);
+          }
+          return;
+        }
+
         const adminSnap = await getDoc(doc(db, 'admins', user.uid));
         if (!cancelled) {
-          setIsAuthorizedAdmin(user.emailVerified && adminSnap.exists());
+          setIsSuperAdmin(false);
+          setIsAuthorizedAdmin(adminSnap.exists());
         }
       } catch {
         if (!cancelled) {
+          setIsSuperAdmin(false);
           setIsAuthorizedAdmin(false);
         }
       } finally {
@@ -75,7 +102,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, verificationCheckTick]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -113,6 +140,18 @@ export default function App() {
     }
   };
 
+  const handleRefreshVerification = useCallback(async () => {
+    if (!auth.currentUser) return;
+    try {
+      await auth.currentUser.reload();
+      await auth.currentUser.getIdToken(true);
+      setUser(auth.currentUser);
+      setVerificationCheckTick((n) => n + 1);
+    } catch {
+      // ignore reload failure
+    }
+  }, []);
+
   return (
     <ErrorBoundary>
       {viewMode === 'storefront' ? (
@@ -124,6 +163,14 @@ export default function App() {
         <AuthGate loading onOpenStorefront={openStorefront} />
       ) : !user ? (
         <AuthGate loading={false} onOpenStorefront={openStorefront} />
+      ) : needsVerification ? (
+        <AuthGate
+          loading={false}
+          unverifiedUser={user}
+          onRefreshVerification={handleRefreshVerification}
+          onSignOut={handleSignOut}
+          onOpenStorefront={openStorefront}
+        />
       ) : !isAuthorizedAdmin ? (
         <AuthGate
           loading={false}
@@ -133,7 +180,11 @@ export default function App() {
         />
       ) : (
         <Suspense fallback={<AuthGate loading onOpenStorefront={openStorefront} />}>
-          <DashboardApp user={user} onOpenStorefront={openStorefront} />
+          <DashboardApp
+            user={user}
+            isSuperAdmin={isSuperAdmin}
+            onOpenStorefront={openStorefront}
+          />
         </Suspense>
       )}
     </ErrorBoundary>

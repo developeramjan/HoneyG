@@ -59,6 +59,7 @@ import {
 
 interface DashboardAppProps {
   user: User;
+  isSuperAdmin?: boolean;
   onOpenStorefront: () => void;
 }
 
@@ -122,7 +123,11 @@ const SECTION_META: Record<
   },
 };
 
-export function DashboardApp({ user, onOpenStorefront }: DashboardAppProps) {
+export function DashboardApp({
+  user,
+  isSuperAdmin = false,
+  onOpenStorefront,
+}: DashboardAppProps) {
   const {
     products,
     customers,
@@ -132,7 +137,7 @@ export function DashboardApp({ user, onOpenStorefront }: DashboardAppProps) {
     settings,
     loading,
     error,
-  } = useErpData(user);
+  } = useErpData(user, isSuperAdmin);
 
   const [activeSection, setActiveSection] =
     useState<DashboardSection>('dashboard');
